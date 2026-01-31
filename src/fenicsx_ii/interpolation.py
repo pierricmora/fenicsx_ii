@@ -108,7 +108,13 @@ def create_interpolation_matrix(
 
     # Evaluate basis functions in 3D space
     basis_values_on_V = evaluate_basis_function(V, points_on_proc, cells_on_proc)
-    second_dimension = max(V.dofmap.bs, np.prod(V.element.basix_element.value_shape))
+    try:
+        second_dimension = max(V.dofmap.bs, np.prod(V.element.basix_element.value_shape))
+    except RuntimeError:
+        # if V.element is a mixed element, the above raises
+        # "No Basix element available. Maybe this is a mixed element?"
+        assert 'mixed' in V.element.signature.lower()
+        second_dimension = max(V.dofmap.bs, np.prod(V.value_shape))
     recv_basis_functions = np.empty(
         (len(ip_sender), basis_values_on_V.shape[1], basis_values_on_V.shape[2]),
         dtype=basis_values_on_V.dtype,

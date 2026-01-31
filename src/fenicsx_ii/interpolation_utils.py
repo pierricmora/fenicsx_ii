@@ -39,7 +39,13 @@ def evaluate_basis_function(
     u = ufl.TestFunction(V)
     bs = V.dofmap.bs
     num_dofs = V.dofmap.dof_layout.num_dofs
-    value_size = np.prod(V.element.basix_element.value_shape)
+    try:
+        value_size = np.prod(V.element.basix_element.value_shape)
+    except RuntimeError:
+        # if V.element is a mixed element, the above raises
+        # "No Basix element available. Maybe this is a mixed element?"
+        assert 'mixed' in V.element.signature.lower()
+        value_size = np.prod(V.value_shape)
     if bs > 1 and value_size > 1:
         raise ValueError(
             f"A function space cant have both {value_size=} and {bs=} bigger than 1."
