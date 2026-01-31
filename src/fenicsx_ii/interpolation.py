@@ -127,8 +127,18 @@ def create_interpolation_matrix(
     basis_recv_counts = (
         recv_counts_V * num_dofs_per_cell_V * V.dofmap.bs * second_dimension
     )
-    send_message = [basis_values_on_V.flatten(), basis_send_counts, _MPI.DOUBLE]
-    recv_message = [recv_basis_functions, basis_recv_counts, _MPI.DOUBLE]
+    _supported_dtypes = {
+        np.float64: _MPI.DOUBLE,
+        np.complex128: _MPI.DOUBLE_COMPLEX
+    }
+    if np.issubdtype(basis_values_on_V.dtype, np.float64):
+        mpitype = _MPI.DOUBLE
+    elif np.issubdtype(basis_values_on_V.dtype, np.complex128):
+        mpitype = _MPI.DOUBLE_COMPLEX
+    else:
+        raise RuntimeError(f"Unsupported dtype. Got {basis_values_on_V.dtype}")
+    send_message = [basis_values_on_V.flatten(), basis_send_counts, mpitype]
+    recv_message = [recv_basis_functions, basis_recv_counts, mpitype]
     volume_to_line_comm = mesh_from.comm.Create_dist_graph_adjacent(
         line_recv_from.tolist(), volume_send_to.tolist(), reorder=False
     )
